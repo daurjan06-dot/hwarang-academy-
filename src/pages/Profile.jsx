@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { api, DEMO } from '../lib/db.js'
 import { DEFAULT_CATEGORIES, weightClasses, wcLabel } from '../lib/categories.js'
-import { Tabs } from '../ui.jsx'
+import { Tabs, ask } from '../ui.jsx'
 
 export default function Profile({ ctx, onLogout }) {
   const { me, isAdmin, data } = ctx
@@ -36,7 +36,7 @@ function Me({ ctx, onLogout }) {
       <button className="btn gold" onClick={() => run(() => api.update('profiles', me.id, f), 'Сақталды')}>Сақтау</button>
       <button className="btn ghost" onClick={onLogout}>Шығу</button>
       {DEMO && (
-        <button className="btn link" onClick={() => { if (confirm('Демо деректерді басынан бастау керек пе?')) { api.resetDemo(); location.reload() } }}>
+        <button className="btn link" onClick={async () => { if (await ask('Демо деректерді басынан бастау керек пе?')) { api.resetDemo(); location.reload() } }}>
           Демо деректерді қалпына келтіру
         </button>
       )}
@@ -61,11 +61,11 @@ function Coaches({ ctx }) {
             {p.id !== me.id && (
               <div className="row wrap end">
                 {!p.approved && <button className="btn gold sm" onClick={() => run(() => api.update('profiles', p.id, { approved: true }), 'Расталды')}>Растау</button>}
-                {p.approved && <button className="btn ghost sm" onClick={() => confirm('Кіруді жабу керек пе?') && run(() => api.update('profiles', p.id, { approved: false }))}>Бұғаттау</button>}
+                {p.approved && <button className="btn ghost sm" onClick={async () => (await ask('Кіруді жабу керек пе?')) && run(() => api.update('profiles', p.id, { approved: false }))}>Бұғаттау</button>}
                 <button className="btn ghost sm" onClick={() => run(() => api.update('profiles', p.id, { role: p.role === 'admin' ? 'coach' : 'admin' }))}>
                   {p.role === 'admin' ? 'Админді алу' : 'Админ ету'}
                 </button>
-                {!p.approved && kids === 0 && <button className="btn danger sm" onClick={() => confirm('Өшіру керек пе?') && run(() => api.remove('profiles', p.id))}>✕</button>}
+                {!p.approved && kids === 0 && <button className="btn danger sm" onClick={async () => (await ask('Өшіру керек пе?')) && run(() => api.remove('profiles', p.id))}>✕</button>}
               </div>
             )}
           </div>
@@ -96,7 +96,7 @@ function Categories({ ctx }) {
             <label>Саны<input inputMode="numeric" value={c.count} onChange={(e) => set(i, 'count', e.target.value)} /></label>
           </div>
           <div className="wc-preview">{weightClasses(c).map((w) => <span key={w}>{wcLabel(w)}</span>)}</div>
-          <button className="btn link danger-text" onClick={() => confirm('Санатты өшіру керек пе?') && setList(list.filter((_, j) => j !== i))}>Санатты өшіру</button>
+          <button className="btn link danger-text" onClick={async () => (await ask('Санатты өшіру керек пе?')) && setList(list.filter((_, j) => j !== i))}>Санатты өшіру</button>
         </div>
       ))}
       <div className="row wrap">

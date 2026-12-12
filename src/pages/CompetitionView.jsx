@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { api } from '../lib/db.js'
-import { fmtDate, statusLabel, Tabs } from '../ui.jsx'
+import { fmtDate, statusLabel, Tabs, ask } from '../ui.jsx'
 import RegisterTab from './RegisterTab.jsx'
 import ParticipantsTab from './ParticipantsTab.jsx'
 import BracketsTab from './BracketsTab.jsx'
@@ -16,8 +16,8 @@ export default function CompetitionView({ ctx, comp, onBack }) {
     setEdit(false)
   }, 'Сақталды')
   const setStatus = (status) => run(() => api.update('competitions', comp.id, { status }), statusLabel[status])
-  const del = () => {
-    if (!confirm('Жарысты толық өшіру керек пе? Тіркеулер мен сеткалар да өшеді.')) return
+  const del = async () => {
+    if (!await ask('Жарысты толық өшіру керек пе? Тіркеулер мен сеткалар да өшеді.')) return
     run(async () => { await api.remove('competitions', comp.id); onBack() }, 'Өшірілді')
   }
 

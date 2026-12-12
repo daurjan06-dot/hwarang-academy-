@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { api } from '../lib/db.js'
 import { suggestCategory, suggestWeight, weightClasses, catLabel, wcLabel, genderLabel } from '../lib/categories.js'
-import { Avatar, Empty } from '../ui.jsx'
+import { Avatar, Empty, ask } from '../ui.jsx'
 
 export default function RegisterTab({ ctx, comp }) {
   const { data, me, isAdmin, cats, run } = ctx
@@ -51,7 +51,7 @@ function RegRow({ ctx, comp, a, reg, open, cats, run, showCoach }) {
     else await api.insert('registrations', { ...row, competition_id: comp.id, athlete_id: a.id, paid: false })
     setEditing(false)
   }, reg ? 'Өзгертілді' : `${a.full_name} тіркелді`)
-  const unregister = () => confirm(`${a.full_name} тіркеуден алынсын ба?`) && run(() => api.remove('registrations', reg.id), 'Алынды')
+  const unregister = async () => (await ask(`${a.full_name} тіркеуден алынсын ба?`)) && run(() => api.remove('registrations', reg.id), 'Алынды')
   const togglePaid = () => run(() => api.update('registrations', reg.id, { paid: !reg.paid }))
 
   const regCat = reg && cats.find((c) => c.id === reg.category_id)

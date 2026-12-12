@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { api } from '../lib/db.js'
 import { catLabel, wcLabel, genderLabel } from '../lib/categories.js'
 import { generateBrackets, bracketMatches, bracketPlaces, setWinner, sortBrackets, groupKey } from '../lib/brackets.js'
-import { Chips, Empty, Avatar, Medal } from '../ui.jsx'
+import { Chips, Empty, Avatar, Medal, ask } from '../ui.jsx'
 
 export default function BracketsTab({ ctx, comp }) {
   const { data, cats, athleteById, isAdmin, run } = ctx
@@ -19,11 +19,11 @@ export default function BracketsTab({ ctx, comp }) {
   const [size, setSize] = useState(comp.bracket_size || 4)
   const [onlyPaid, setOnlyPaid] = useState(false)
 
-  const generate = () => {
+  const generate = async () => {
     const pool = onlyPaid ? regs.filter((r) => r.paid) : regs
     if (!pool.length) return ctx.setToast('Тіркелген спортшы жоқ')
     const hasResults = brackets.some((b) => Object.keys(b.winners || {}).length)
-    if (brackets.length && !confirm(hasResults ? 'Сеткалар қайта құрылады, енгізілген нәтижелер өшеді. Жалғастырамыз ба?' : 'Сеткалар қайта құрылсын ба?')) return
+    if (brackets.length && !await ask(hasResults ? 'Сеткалар қайта құрылады, енгізілген нәтижелер өшеді. Жалғастырамыз ба?' : 'Сеткалар қайта құрылсын ба?')) return
     const coachOf = (r) => athleteById[r.athlete_id]?.coach_id
     run(async () => {
       await api.update('competitions', comp.id, { bracket_size: size })

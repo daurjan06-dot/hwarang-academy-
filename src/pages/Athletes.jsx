@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { api } from '../lib/db.js'
 import { suggestCategory, catLabel, genderLabel } from '../lib/categories.js'
-import { Avatar, Empty, Modal } from '../ui.jsx'
+import { Avatar, Empty, Modal, ask } from '../ui.jsx'
 
 const blank = { full_name: '', birth_year: '', gender: 'M', weight: '', city: '' }
 
@@ -28,12 +28,12 @@ export default function Athletes({ ctx }) {
     if (form.id) await api.update('athletes', form.id, row)
     else {
       const dup = data.athletes.find((a) => a.full_name.toLowerCase() === row.full_name.toLowerCase() && a.birth_year === row.birth_year)
-      if (dup && !confirm('Мұндай бала базада бар. Бәрібір қосамыз ба?')) return
+      if (dup && !await ask('Мұндай бала базада бар. Бәрібір қосамыз ба?')) return
       await api.insert('athletes', { ...row, coach_id: me.id })
     }
     setForm(null)
   }, 'Сақталды')
-  const del = () => confirm(`${form.full_name} базадан өшірілсін бе? Оның барлық тіркеулері де өшеді.`) &&
+  const del = async () => (await ask(`${form.full_name} базадан өшірілсін бе? Оның барлық тіркеулері де өшеді.`)) &&
     run(async () => { await api.remove('athletes', form.id); setForm(null) }, 'Өшірілді')
 
   return (

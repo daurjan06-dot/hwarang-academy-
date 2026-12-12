@@ -70,3 +70,25 @@ export function fmtDate(d) {
   const [y, mo, da] = d.split('-').map(Number)
   return `${da} ${m[mo - 1]} ${y}`
 }
+
+// Сайттың өз «Иә / Жоқ» терезесі (браузердің confirm() орнына)
+import { createRoot } from 'react-dom/client'
+export function ask(text) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div')
+    document.body.appendChild(el)
+    const root = createRoot(el)
+    const done = (v) => { root.unmount(); el.remove(); resolve(v) }
+    root.render(
+      <div className="modal-bg center-modal" onClick={() => done(false)}>
+        <div className="modal ask" onClick={(e) => e.stopPropagation()}>
+          <p>{text}</p>
+          <div className="row">
+            <button className="btn ghost grow" onClick={() => done(false)}>Жоқ</button>
+            <button className="btn gold grow" autoFocus onClick={() => done(true)}>Иә</button>
+          </div>
+        </div>
+      </div>
+    )
+  })
+}

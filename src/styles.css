@@ -214,3 +214,6 @@ code { background: #fff; border: 1px solid var(--line); padding: 1px 6px; border
 .wc-preview span { font-size: 12px; background: #f1eee7; padding: 2px 7px; border-radius: 6px; }
 
 .toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); background: var(--black); color: var(--gold-2); padding: 10px 18px; border-radius: 12px; z-index: 60; border: 1px solid var(--gold); box-shadow: 0 6px 20px rgba(0,0,0,.3); font-weight: 600; max-width: 90vw; text-align: center; }
+.center-modal { align-items: center; z-index: 70; padding: 16px; }
+.modal.ask { border-radius: 18px; max-width: 380px; }
+.modal.ask p { font-size: 17px; font-weight: 600; margin: 4px 0 16px; }
