@@ -158,3 +158,8 @@ drop policy if exists s_sel on settings;
 create policy s_sel on settings for select using (is_approved());
 drop policy if exists s_all on settings;
 create policy s_all on settings for all using (is_admin()) with check (is_admin());
+
+-- ===== API рұқсаттары (жоба «Grant API access» белгісіз құрылса да жұмыс істеуі үшін) =====
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on profiles, athletes, competitions, registrations, brackets, settings to authenticated;
+grant execute on function is_admin(), is_approved(), can_register(uuid, uuid) to authenticated;
