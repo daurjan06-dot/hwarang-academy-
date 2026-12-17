@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { api } from '../lib/db.js'
 import { suggestCategory, suggestWeight, weightClasses, catLabel, wcLabel, genderLabel } from '../lib/categories.js'
 import { Avatar, Empty, ask } from '../ui.jsx'
+import ReceiptButton from './Receipt.jsx'
 
 export default function RegisterTab({ ctx, comp }) {
   const { data, me, isAdmin, cats, run } = ctx
@@ -58,15 +59,15 @@ function RegRow({ ctx, comp, a, reg, open, cats, run, showCoach }) {
   return (
     <div className={'card ath-row' + (reg ? ' registered' : '')}>
       <div className="ath-main">
-        <Avatar name={a.full_name} />
+        <Avatar name={a.full_name} photo={a.photo} />
         <div className="ath-text">
           <button className="name-btn" onClick={() => ctx.openHistory(a.id)}>{a.full_name}</button>
           <div className="muted small">
-            {a.birth_year} ж.т. · {genderLabel(a.gender)} · {a.weight || '?'} кг
+            {a.birth_year || '?'} ж.т. · {genderLabel(a.gender)} · {a.weight || '?'} кг{a.belt && <> · {a.belt}</>}
             {showCoach && <> · {ctx.profileById[a.coach_id]?.full_name}</>}
           </div>
           {reg && !editing && <div className="reg-tag">✓ {catLabel(regCat)} · {wcLabel(reg.weight_class)}</div>}
-          {!sugCat && !reg && <div className="warn small">Туған жылына сәйкес санат жоқ — қолмен таңдаңыз</div>}
+          {!sugCat && !reg && <div className="warn small">{a.birth_year ? 'Туған жылына сәйкес санат жоқ — қолмен таңдаңыз' : 'Туған жылы толтырылмаған — «Балаларым» бөлімінде толтырыңыз'}</div>}
         </div>
       </div>
       {(!reg || editing) && open && (
@@ -86,6 +87,7 @@ function RegRow({ ctx, comp, a, reg, open, cats, run, showCoach }) {
           <label className={'paid' + (reg.paid ? ' on' : '')}>
             <input type="checkbox" checked={!!reg.paid} disabled={!open} onChange={togglePaid} /> Взнос төледі
           </label>
+          <ReceiptButton ctx={ctx} reg={reg} canEdit compact />
           {open && <button className="btn ghost sm" onClick={() => setEditing(true)}>✎</button>}
           {open && <button className="btn danger sm" onClick={unregister}>✕</button>}
         </div>

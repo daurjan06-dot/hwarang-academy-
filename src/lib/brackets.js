@@ -77,32 +77,57 @@ export function sortBrackets(list, cats = []) {
     String(a.gender).localeCompare(String(b.gender)) || a.number - b.number)
 }
 
-/** Сетка жекпе-жектері: [{key, title, a, b, winner}] */
+// br.withdrawn = { regId: 'Травма' } — жарыстан шыққан спортшылар.
+// Шыққан спортшының қарсыласы автоматты түрде жеңеді (walkover).
+function autoWinner(a, b, wd, deadA = false, deadB = false) {
+  if (a && b) {
+    if (wd[a] && !wd[b]) return b
+    if (wd[b] && !wd[a]) return a
+    return undefined
+  }
+  if (a && deadB && !wd[a]) return a
+  if (b && deadA && !wd[b]) return b
+  return undefined
+}
+
+function mk(key, title, a, b, manual, wd, deadA, deadB) {
+  const auto = manual ? undefined : autoWinner(a, b, wd, deadA, deadB)
+  return { key, title, a, b, winner: manual || auto, walkover: !!auto }
+}
+
+/** Сетка жекпе-жектері: [{key, title, a, b, winner, walkover}] */
 export function bracketMatches(br) {
   const s = br.seeds || []
   const w = br.winners || {}
-  if (s.length === 4) return [
-    { key: 'semi1', title: 'Жартылай финал', a: s[0], b: s[1], winner: w.semi1 },
-    { key: 'semi2', title: 'Жартылай финал', a: s[2], b: s[3], winner: w.semi2 },
-    { key: 'final', title: 'Финал', a: w.semi1 || null, b: w.semi2 || null, winner: w.final },
-  ]
-  if (s.length === 3) return [
-    { key: 'semi1', title: 'Жартылай финал', a: s[0], b: s[1], winner: w.semi1 },
-    { key: 'final', title: 'Финал', a: w.semi1 || null, b: s[2], winner: w.final },
-  ]
-  if (s.length === 2) return [{ key: 'final', title: 'Финал', a: s[0], b: s[1], winner: w.final }]
+  const wd = br.withdrawn || {}
+  if (s.length === 4) {
+    const m1 = mk('semi1', 'Жартылай финал', s[0], s[1], w.semi1, wd)
+    const m2 = mk('semi2', 'Жартылай финал', s[2], s[3], w.semi2, wd)
+    const dead1 = !!(wd[s[0]] && wd[s[1]]), dead2 = !!(wd[s[2]] && wd[s[3]])
+    return [m1, m2, mk('final', 'Финал', m1.winner || null, m2.winner || null, w.final, wd, dead1, dead2)]
+  }
+  if (s.length === 3) {
+    const m1 = mk('semi1', 'Жартылай финал', s[0], s[1], w.semi1, wd)
+    const dead1 = !!(wd[s[0]] && wd[s[1]])
+    return [m1, mk('final', 'Финал', m1.winner || null, s[2], w.final, wd, dead1, false)]
+  }
+  if (s.length === 2) return [mk('final', 'Финал', s[0], s[1], w.final, wd)]
   return []
 }
 
-/** regId → орын (1,2,3) */
+/** regId → орын (1,2,3). Шыққан спортшы бірде-бір жекпе-жек ұтпаса — орынсыз */
 export function bracketPlaces(br) {
   const s = br.seeds || []
+  const wd = br.withdrawn || {}
   const res = {}
-  if (s.length === 1) { res[s[0]] = 1; return res }
-  for (const m of bracketMatches(br)) {
-    if (!m.winner || !m.a || !m.b) continue
+  if (s.length === 1) { if (!wd[s[0]]) res[s[0]] = 1; return res }
+  const ms = bracketMatches(br)
+  const wonAny = new Set(ms.filter((m) => m.winner && !m.walkover).map((m) => m.winner))
+  const give = (id, place) => { if (!wd[id] || wonAny.has(id)) res[id] = place }
+  for (const m of ms) {
+    if (!m.winner) continue
     const loser = m.winner === m.a ? m.b : m.a
-    if (m.key === 'final') { res[m.winner] = 1; res[loser] = 2 } else res[loser] = 3
+    if (m.key === 'final') { res[m.winner] = 1; if (loser) give(loser, 2) } else if (loser) give(loser, 3)
   }
   return res
 }
@@ -110,7 +135,8 @@ export function bracketPlaces(br) {
 /** Жеңімпазды белгілеу (қайта басса — алынады). Финалды керек болса тазалайды */
 export function setWinner(br, key, regId) {
   const w = { ...(br.winners || {}) }
-  w[key] = w[key] === regId ? undefined : regId
+  const cur = bracketMatches(br).find((m) => m.key === key)
+  w[key] = cur && cur.winner === regId && !cur.walkover ? undefined : regId
   if (key !== 'final') {
     const fin = bracketMatches({ ...br, winners: w }).find((m) => m.key === 'final')
     if (w.final && fin && w.final !== fin.a && w.final !== fin.b) delete w.final

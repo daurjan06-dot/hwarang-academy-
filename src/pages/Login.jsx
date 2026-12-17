@@ -46,8 +46,8 @@ export default function Login({ onLogin }) {
         {DEMO && mode === 'in' && (
           <div className="demo-hint">
             <b>Демо логиндер:</b><br />
-            главный тренер — <code>admin</code> / <code>1234</code><br />
-            тренер — <code>aibek</code> / <code>1234</code>
+            главный тренер — <code>omar</code> / <code>1234</code><br />
+            тренер — <code>askar</code> / <code>1234</code>
           </div>
         )}
       </form>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { api } from '../lib/db.js'
-import { catLabel, wcLabel, genderLabel } from '../lib/categories.js'
+import { catLabel, wcLabel, genderLabel, WITHDRAW_REASONS } from '../lib/categories.js'
+import { BracketsPrint } from './Print.jsx'
 import { generateBrackets, bracketMatches, bracketPlaces, setWinner, sortBrackets, groupKey } from '../lib/brackets.js'
 import { Chips, Empty, Avatar, Medal, ask } from '../ui.jsx'
 
@@ -18,6 +19,7 @@ export default function BracketsTab({ ctx, comp }) {
   const shown = inCat.filter((b) => b.weight_class === curWc)
   const [size, setSize] = useState(comp.bracket_size || 4)
   const [onlyPaid, setOnlyPaid] = useState(false)
+  const [print, setPrint] = useState(null)
 
   const generate = async () => {
     const pool = onlyPaid ? regs.filter((r) => r.paid) : regs
@@ -57,6 +59,11 @@ export default function BracketsTab({ ctx, comp }) {
             items={usedCats.map((c) => ({ value: c.id, label: catLabel(c), count: regs.filter((r) => r.category_id === c.id).length }))} />
           <Chips value={curWc} onChange={setWc}
             items={wcs.map((w) => ({ value: w, label: wcLabel(w), count: inCat.filter((b) => b.weight_class === w).reduce((s, b) => s + b.seeds.length, 0) }))} />
+          <div className="row mb">
+            <button className="btn ghost sm grow" onClick={() => setPrint(inCat)}>🖨 Осы санат (PDF)</button>
+            <button className="btn ghost sm grow" onClick={() => setPrint(brackets)}>🖨 Барлық сеткалар</button>
+          </div>
+          {print && <BracketsPrint ctx={ctx} comp={comp} brackets={print} onClose={() => setPrint(null)} />}
           <div className="section-title">{catLabel(cat)} · {wcLabel(curWc)}</div>
           {shown.map((b) => (
             <BracketCard key={b.id} ctx={ctx} comp={comp} br={b} siblings={brackets.filter((x) => groupKey(x) === groupKey(b))} />
@@ -96,6 +103,13 @@ function BracketCard({ ctx, comp, br, siblings }) {
     return api.update('brackets', br.id, { seeds: s, winners: {} })
   })
 
+  const wd = br.withdrawn || {}
+  const setWithdrawn = (regId, reason) => run(() => {
+    const next = { ...wd }
+    if (reason) next[regId] = reason; else delete next[regId]
+    return api.update('brackets', br.id, { withdrawn: next })
+  }, reason ? `Қатыспайды: ${reason}` : 'Қайта қосылды')
+
   const Fighter = ({ regId, match }) => {
     const r = regById[regId]
     const a = r && athleteById[r.athlete_id]
@@ -103,17 +117,18 @@ function BracketCard({ ctx, comp, br, siblings }) {
       <div className="fighter empty-f"><div className="avatar ghost" /><span className="dash">{match?.key === 'final' ? 'жартылай финал жеңімпазы' : '—'}</span></div>
     )
     const won = match && match.winner === regId
-    const lost = match && match.winner && match.winner !== regId
+    const lost = (match && match.winner && match.winner !== regId) || (!!wd[regId] && !won)
     return (
       <div className={'fighter' + (won ? ' won' : '') + (lost ? ' lost' : '') + (canScore && match ? ' tappable' : '')}
         onClick={() => match && match.a && match.b && pick(match.key, regId)}>
-        <Avatar name={a.full_name} />
+        <Avatar name={a.full_name} photo={a.photo} />
         <div className="f-text">
           <div className="f-name">{a.full_name}</div>
-          <div className="muted small">coach: {profileById[a.coach_id]?.full_name}</div>
+          <div className="muted small">coach: {profileById[a.coach_id]?.full_name}{a.belt && ` · ${a.belt}`}</div>
+          {wd[regId] && <span className="wd-tag">Қатыспайды · {wd[regId]}</span>}
         </div>
         <Medal place={places[regId]} />
-        {won && <span className="win">Win</span>}
+        {won && <span className="win">{match.walkover ? 'W.O.' : 'Win'}</span>}
       </div>
     )
   }
@@ -131,7 +146,11 @@ function BracketCard({ ctx, comp, br, siblings }) {
           {br.seeds.map((id, i) => (
             <div key={id} className="list-row">
               <span>{i + 1}. {athleteById[regById[id]?.athlete_id]?.full_name}</span>
-              <div className="row">
+              <div className="row wrap end">
+                <select className={wd[id] ? 'wd-select on' : 'wd-select'} value={wd[id] || ''} onChange={(e) => setWithdrawn(id, e.target.value)}>
+                  <option value="">Қатысады</option>
+                  {WITHDRAW_REASONS.map((x) => <option key={x} value={x}>Қатыспайды: {x}</option>)}
+                </select>
                 {i > 0 && <button className="btn ghost sm" onClick={() => shuffleUp(i)}>↑</button>}
                 <select value="" onChange={(e) => e.target.value && move(id, e.target.value)}>
                   <option value="">Ауыстыру...</option>
@@ -141,14 +160,14 @@ function BracketCard({ ctx, comp, br, siblings }) {
               </div>
             </div>
           ))}
-          <p className="muted small">Ауыстырғанда осы сетканың нәтижелері тазаланады.</p>
+          <p className="muted small">«Қатыспайды» деп белгіленсе, қарсыласы автоматты түрде өтеді (W.O.). Бірде-бір жекпе-жек ұтпаған бала орын алмайды. Басқа сеткаға ауыстырғанда нәтижелер тазаланады.</p>
         </div>
       ) : (
         <>
           {br.seeds.length === 1 && (
             <>
               <Fighter regId={br.seeds[0]} />
-              <div className="muted small center">Қарсыласы жоқ — 1-орын</div>
+              <div className="muted small center">{wd[br.seeds[0]] ? 'Қатыспайды' : 'Қарсыласы жоқ — 1-орын'}</div>
             </>
           )}
           {matches.map((m) => (

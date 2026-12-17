@@ -40,7 +40,7 @@ export default function Rating({ ctx }) {
         return (
           <div key={r.id} className={'card rank-row' + (mine ? ' mine' : '') + (i < 3 ? ` top${i + 1}` : '')}>
             <div className="rank">{i + 1}</div>
-            <Avatar name={name} />
+            <Avatar name={name} photo={a?.photo} />
             <div className="rank-text">
               {a ? <button className="name-btn" onClick={() => ctx.openHistory(a.id)}>{name}</button> : <b>{name}</b>}
               <div className="muted small">

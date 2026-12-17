@@ -45,6 +45,8 @@ function createSupabaseApi() {
       const settings = ok(await sb.from('settings').select('*'))
       res.settings = Object.fromEntries(settings.map((s) => [s.key, s.value]))
       res.settings.categories ||= DEFAULT_CATEGORIES
+      const rc = await sb.from('receipts').select('registration_id')
+      res.receiptIds = rc.error ? [] : rc.data.map((r) => r.registration_id)
       return res
     },
     async insert(table, row) { return ok(await sb.from(table).insert(row).select().single()) },
@@ -55,6 +57,10 @@ function createSupabaseApi() {
       if (rows.length) ok(await sb.from('brackets').insert(rows.map((r) => ({ ...r, competition_id: competitionId }))))
     },
     async saveSetting(k, value) { ok(await sb.from('settings').upsert({ key: k, value })) },
+    async insertMany(table, rows) { return ok(await sb.from(table).insert(rows).select()) },
+    async getReceipt(regId) { return ok(await sb.from('receipts').select('*').eq('registration_id', regId).maybeSingle()) },
+    async saveReceipt(regId, data, mime) { ok(await sb.from('receipts').upsert({ registration_id: regId, data, mime, uploaded_at: new Date().toISOString() })) },
+    async removeReceipt(regId) { ok(await sb.from('receipts').delete().eq('registration_id', regId)) },
   }
 }
 

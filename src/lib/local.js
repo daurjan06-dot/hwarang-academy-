@@ -1,8 +1,8 @@
 // Демо-режим: барлық деректер осы браузердің localStorage-інде сақталады.
-import { DEFAULT_CATEGORIES, suggestCategory, suggestWeight } from './categories.js'
+import { DEFAULT_CATEGORIES, BELTS, suggestCategory, suggestWeight } from './categories.js'
 import { generateBrackets, bracketMatches } from './brackets.js'
 
-const KEY = 'hwarang_cup_demo_v1'
+const KEY = 'hwarang_cup_demo_v2'
 const SESSION = KEY + '_session'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
 
@@ -13,57 +13,69 @@ const storage = {
   del(k) { try { localStorage.removeItem(k) } catch { delete memory[k] } },
 }
 
+// Демо деректер: туған жылы мен салмағы — мысал үшін қойылған
+const COACHES = [
+  ['omar', 'Омар Даулетбай', 'admin'],
+  ['imamaddin', 'Имамаддин Даулетбай', 'admin'],
+  ['tajaddin', 'Тажаддин Даулетбай', 'coach'],
+  ['dauirzhan', 'Абдусейт Дәуіржан', 'coach'],
+  ['askar', 'Адилханов Асқар', 'coach'],
+  ['erzhan', 'Жамқаралы Ержан', 'coach'],
+]
+const KIDS = [
+  // [тренер индексі, аты-жөні, жынысы, туған жылы, салмағы]
+  [0, 'Мухатаева Линара', 'F', 2016, 29.5], [0, 'Құралбай Нұрхат', 'M', 2013, 32], [0, 'Альхан Ерболат', 'M', 2017, 31],
+  [0, 'Еркинова Мариям', 'F', 2013, 36], [0, 'Манас Минура', 'F', 2015, 29],
+  [1, 'Нұрлан Ыбрахым', 'M', 2012, 33], [1, 'Құрал Бекнұр', 'M', 2014, 36.5], [1, 'Еркінбай Рауан', 'M', 2017, 30.5],
+  [1, 'Ораз Амина', 'F', 2016, 28], [1, 'Балтабай Арайлым', 'F', 2013, 35.5],
+  [2, 'Әділбек Еділбек', 'M', 2012, 31.5], [2, 'Нұрманов Сырым', 'M', 2010, 48], [2, 'Омар Бейбарыс', 'M', 2019, 21.5],
+  [2, 'Омар София', 'F', 2015, 29.8], [2, 'Бейімбетұлы Бауыржан', 'M', 2013, 37],
+  [3, 'Зулфихар Иманбек', 'M', 2013, 32.8], [3, 'Каримжан Илияс', 'M', 2018, 31.5], [3, 'Алдаберген Айдын', 'M', 2011, 47.5],
+  [3, 'Аязбек Аделина', 'F', 2014, 34], [3, 'Бақытжан Ақбаян', 'F', 2017, 26],
+  [4, 'Есенгелді Талғат', 'M', 2010, 49], [4, 'Азаматов Еламан', 'M', 2012, 35.2], [4, 'Темірхан Сүндетбек', 'M', 2020, 21],
+  [4, 'Байжанов Мирас', 'M', 2009, 55], [4, 'Нұрлан Айару', 'F', 2017, 25.5],
+  [5, 'Жүсіп Адина', 'F', 2014, 34.5], [5, 'Нұрлан Хантөре', 'M', 2013, 32], [5, 'Қалабай Ади-Хан', 'M', 2016, 34],
+  [5, 'Мамен Алимуса', 'M', 2015, 33.5], [5, 'Дәнебек Абзал', 'M', 2011, 54],
+]
+
 function seed() {
-  const admin = { id: uid(), login: 'admin', password: '1234', full_name: 'Нұрлан Ахметов', phone: '', role: 'admin', approved: true }
-  const c1 = { id: uid(), login: 'aibek', password: '1234', full_name: 'Айбек Серікұлы', phone: '', role: 'coach', approved: true }
-  const c2 = { id: uid(), login: 'dana', password: '1234', full_name: 'Дана Мұратқызы', phone: '', role: 'coach', approved: true }
-  const c3 = { id: uid(), login: 'erlan', password: '1234', full_name: 'Ерлан Қасымов', phone: '', role: 'coach', approved: false }
-  const coaches = [admin, c1, c2]
-  const names = [
-    ['Әлихан Нұрланұлы', 2017, 'M', 31], ['Шакен Руслан', 2017, 'M', 43], ['Оразалиев Арсен', 2018, 'M', 40],
-    ['Марат Дінмұхаммед', 2018, 'M', 44], ['Ерасыл Бекзатұлы', 2017, 'M', 39], ['Нұрислам Асқарұлы', 2018, 'M', 31],
-    ['Айару Ержанқызы', 2017, 'F', 27], ['Томирис Даниярқызы', 2018, 'F', 28], ['Інжу Болатқызы', 2017, 'F', 26],
-    ['Бекарыс Талғатұлы', 2013, 'M', 32], ['Санжар Мейрамұлы', 2012, 'M', 33], ['Ислам Ғалымжанұлы', 2014, 'M', 31.5],
-    ['Ақниет Серікқызы', 2013, 'F', 35], ['Алдияр Қайратұлы', 2010, 'M', 44], ['Мирас Әділетұлы', 2011, 'M', 45],
-    ['Рамазан Жандосұлы', 2009, 'M', 43], ['Арнұр Бауыржанұлы', 2015, 'M', 25], ['Дамир Ерболұлы', 2016, 'M', 24],
-    ['Зере Нұрболқызы', 2019, 'F', 18], ['Әмір Асанұлы', 2020, 'M', 17.5], ['Нұрасыл Ғаниұлы', 2019, 'M', 18],
-    ['Жәнібек Арманұлы', 2017, 'M', 44.5], ['Ансар Ерланұлы', 2018, 'M', 42], ['Темірлан Маратұлы', 2013, 'M', 34.5],
-    ['Абылай Нұржанұлы', 2012, 'M', 34], ['Ильяс Тимурұлы', 2014, 'M', 33], ['Батыр Аянұлы', 2013, 'M', 32.5],
-    ['Нұрбол Сейітұлы', 2012, 'M', 36.5], ['Әділ Ринатұлы', 2013, 'M', 37], ['Елнұр Жасұланұлы', 2014, 'M', 35.5],
-    ['Аружан Талғатқызы', 2012, 'F', 36], ['Мадина Асқарқызы', 2014, 'F', 34.5], ['Айым Ерікқызы', 2013, 'F', 33.5],
-  ]
-  const athletes = names.map(([full_name, birth_year, gender, weight], i) => ({
-    id: uid(), coach_id: coaches[i % 3].id, full_name, birth_year, gender, weight, city: '', created_at: new Date().toISOString(),
+  const profiles = COACHES.map(([login, full_name, role]) => ({ id: uid(), login, password: '1234', full_name, phone: '', role, approved: true }))
+  const athletes = KIDS.map(([ci, full_name, gender, birth_year, weight], i) => ({
+    id: uid(), coach_id: profiles[ci].id, full_name, birth_year, gender, weight, city: '',
+    belt: BELTS[(i * 7) % 10], photo: null, created_at: new Date().toISOString(),
   }))
-  const past = { id: uid(), name: 'HWARANG CUP — Наурыз', date: '2026-03-21', status: 'finished', bracket_size: 4 }
-  const summer = { id: uid(), name: 'HWARANG CUP — Жазғы кубок', date: '2026-06-14', status: 'finished', bracket_size: 4 }
-  const next = { id: uid(), name: 'HWARANG CUP — Тәуелсіздік күні', date: '2026-12-16', status: 'registration', bracket_size: 4 }
+  const comps = [
+    { id: uid(), name: 'HWARANG CUP — Наурыз', date: '2026-03-21', status: 'finished', bracket_size: 4 },
+    { id: uid(), name: 'HWARANG CUP — Жазғы кубок', date: '2026-06-14', status: 'finished', bracket_size: 4 },
+    { id: uid(), name: 'HWARANG CUP — Тәуелсіздік күні', date: '2026-12-16', status: 'finished', bracket_size: 4 },
+    { id: uid(), name: 'HWARANG CUP — Наурыз 2027', date: '2027-03-21', status: 'registration', bracket_size: 4 },
+  ]
+  const next = comps[3]
   const registrations = []
   const brackets = []
   const coachOf = (r) => athletes.find((a) => a.id === r.athlete_id).coach_id
-  for (const comp of [past, summer, next]) {
+  comps.forEach((comp, ci) => {
     const regs = athletes
-      .filter((a, i) => comp !== next || i % 4 !== 0)
-      .map((a) => {
+      .filter((a, i) => comp !== next || i % 3 !== 0)
+      .map((a, i) => {
         const cat = suggestCategory(DEFAULT_CATEGORIES, a.birth_year)
-        return { id: uid(), competition_id: comp.id, athlete_id: a.id, category_id: cat.id, weight_class: suggestWeight(cat, a.weight), gender: a.gender, weight: a.weight, paid: comp !== next || Math.random() > 0.4 }
+        return { id: uid(), competition_id: comp.id, athlete_id: a.id, category_id: cat.id, weight_class: suggestWeight(cat, a.weight), gender: a.gender, weight: a.weight, paid: comp !== next || i % 4 !== 1 }
       })
     registrations.push(...regs)
-    if (comp === next) continue
-    for (const b of generateBrackets(regs, coachOf, 4, DEFAULT_CATEGORIES)) {
-      const br = { ...b, id: uid(), competition_id: comp.id }
+    if (comp === next) return
+    generateBrackets(regs, coachOf, 4, DEFAULT_CATEGORIES).forEach((b, bi) => {
+      const br = { ...b, id: uid(), competition_id: comp.id, withdrawn: {} }
+      if (ci === 2 && b.seeds.length === 4 && !brackets.some((x) => x.competition_id === comp.id && Object.keys(x.withdrawn).length)) {
+        br.withdrawn = { [b.seeds[1]]: 'Травма' } // мысал: жарыс кезінде жарақат алған
+      }
       for (const k of ['semi1', 'semi2', 'final']) {
         const m = bracketMatches(br).find((x) => x.key === k)
-        if (m && m.a && m.b) br.winners = { ...br.winners, [k]: Math.random() > 0.5 ? m.a : m.b }
+        if (m && m.a && m.b && !m.walkover) br.winners = { ...br.winners, [k]: (bi + k.length) % 2 ? m.a : m.b }
       }
       brackets.push(br)
-    }
-  }
-  return {
-    profiles: [admin, c1, c2, c3],
-    athletes, competitions: [past, summer, next], registrations, brackets,
-    settings: { categories: DEFAULT_CATEGORIES },
-  }
+    })
+  })
+  return { profiles, athletes, competitions: comps, registrations, brackets, receipts: {}, settings: { categories: DEFAULT_CATEGORIES } }
 }
 
 export function createLocalApi() {
@@ -100,7 +112,8 @@ export function createLocalApi() {
     async signOut() { storage.del(SESSION) },
     async loadAll() {
       const s = load()
-      return wait({ ...s, profiles: s.profiles.map(strip) })
+      const { receipts = {}, ...rest } = s
+      return wait({ ...rest, profiles: s.profiles.map(strip), receiptIds: Object.keys(receipts) })
     },
     async insert(table, row) {
       const s = load()
@@ -129,6 +142,18 @@ export function createLocalApi() {
       save(s)
     },
     async saveSetting(k, value) { const s = load(); s.settings[k] = value; save(s) },
+    async insertMany(table, rows) {
+      const s = load()
+      const out = rows.map((row) => ({ id: uid(), created_at: new Date().toISOString(), ...row }))
+      s[table].push(...out); save(s); return out
+    },
+    async getReceipt(regId) { return (load().receipts || {})[regId] || null },
+    async saveReceipt(regId, data, mime) {
+      const s = load(); s.receipts ||= {}
+      s.receipts[regId] = { registration_id: regId, data, mime, uploaded_at: new Date().toISOString() }
+      try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { throw new Error('Демода орын жетпеді — кішірек файл таңдаңыз') }
+    },
+    async removeReceipt(regId) { const s = load(); delete (s.receipts || {})[regId]; save(s) },
     resetDemo() { storage.del(KEY); storage.del(SESSION) },
   }
 }

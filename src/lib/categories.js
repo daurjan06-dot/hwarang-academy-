@@ -32,3 +32,10 @@ export function suggestWeight(cat, weight) {
 export const catLabel = (c) => (c ? `${c.name} (${Math.min(c.from, c.to)}-${Math.max(c.from, c.to)})` : '—')
 export const wcLabel = (wc) => (wc ? wc + 'кг' : '')
 export const genderLabel = (g) => (g === 'F' ? 'Қыз' : 'Ұл')
+
+export const BELTS = [
+  '10 гып', '9 гып', '8 гып', '7 гып', '6 гып', '5 гып', '4 гып', '3 гып', '2 гып', '1 гып',
+  '1 пум', '2 пум', '1 дан', '2 дан', '3 дан', '4 дан', '5 дан',
+]
+
+export const WITHDRAW_REASONS = ['Ауырды', 'Травма', 'Келмеді', 'Шеттетілді']

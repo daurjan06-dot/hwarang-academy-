@@ -15,26 +15,28 @@ export default function AthleteHistory({ ctx, athleteId, onClose }) {
   const rows = comps.map((c) => {
     const reg = regs.find((r) => r.competition_id === c.id)
     const br = data.brackets.find((b) => b.competition_id === c.id && (b.seeds || []).includes(reg.id))
+    const wd = br?.withdrawn?.[reg.id]
     const place = br ? bracketPlaces(br)[reg.id] : null
     if (place) total += POINTS[place]
     const fights = br ? bracketMatches(br).filter((m) => m.a && m.b && (m.a === reg.id || m.b === reg.id)) : []
-    for (const m of fights) if (m.winner) m.winner === reg.id ? wins++ : losses++
-    return { c, reg, br, place, fights }
+    for (const m of fights) if (m.winner && !m.walkover) m.winner === reg.id ? wins++ : losses++
+    return { c, reg, br, place, fights, wd }
   })
 
   return (
     <Modal title={a.full_name} onClose={onClose}>
+      {a.photo && <img className="hist-photo" src={a.photo} alt={a.full_name} />}
       <div className="muted small mb">
-        {a.birth_year} ж.т. · {genderLabel(a.gender)} · {a.weight || '?'} кг · тренері: {profileById[a.coach_id]?.full_name}
+        {a.belt && <b>{a.belt} · </b>}{a.birth_year || '?'} ж.т. · {genderLabel(a.gender)} · {a.weight || '?'} кг · тренері: {profileById[a.coach_id]?.full_name}
       </div>
-      {rows.map(({ c, reg, place, fights }) => (
+      {rows.map(({ c, reg, place, fights, wd }) => (
         <div key={c.id} className="hist">
           <div className="hist-head">
             <div>
               <b>{c.name}</b>
               <div className="muted small">{fmtDate(c.date)} · {catLabel(cats.find((x) => x.id === reg.category_id))} · {wcLabel(reg.weight_class)}</div>
             </div>
-            {place ? <Medal place={place} /> : <span className="muted small">—</span>}
+            {place ? <Medal place={place} /> : wd ? <span className="wd-tag">{wd}</span> : <span className="muted small">—</span>}
           </div>
           {fights.map((m) => {
             const opp = regById[m.a === reg.id ? m.b : m.a]
@@ -43,7 +45,7 @@ export default function AthleteHistory({ ctx, athleteId, onClose }) {
               <div key={m.key} className="hist-fight">
                 <span className="muted small">{m.title}</span>
                 <span>vs {athleteById[opp?.athlete_id]?.full_name}</span>
-                {m.winner ? <span className={won ? 'tag-win' : 'tag-lose'}>{won ? 'Жеңді' : 'Жеңілді'}</span> : <span className="muted small">күтілуде</span>}
+                {m.winner ? <span className={won ? 'tag-win' : 'tag-lose'}>{won ? 'Жеңді' : 'Жеңілді'}{m.walkover ? ' (W.O.)' : ''}</span> : <span className="muted small">күтілуде</span>}
               </div>
             )
           })}
