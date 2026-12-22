@@ -1,5 +1,5 @@
 // Интернетсіз де ашылуы үшін. Алдымен желі, болмаса сақталған нұсқа. Видео сақталмайды.
-const C = 'hwarang-poomsae-1', F = ['./', 'style.css', 'app.js', 'data.js', 'figure.js', 'videos.json', 'lib/three.module.min.js', 'img/tiger.webp', 'img/icon-192.png', ...['slab', 'golos'].flatMap(f => ['cyrillic-ext', 'cyrillic', 'latin'].map(s => `fonts/${f}-${s}.woff2`))];
+const C = 'hwarang-poomsae-2', F = ['./', 'style.css', 'app.js', 'data.js', 'figure.js', 'videos.json', 'lib/three.module.min.js', 'img/logo.webp', 'img/icon-192.png', ...['slab', 'golos'].flatMap(f => ['cyrillic-ext', 'cyrillic', 'latin'].map(s => `fonts/${f}-${s}.woff2`))];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('hwarang-poomsae-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

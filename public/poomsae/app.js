@@ -44,12 +44,14 @@ function shots(list) { // [{canvas, it, time, az}]
 const shotTime = (it, i) => { const m = comp(it).marks[i]; return m.kick || m.hit; };
 
 /* ---------- Беттер ---------- */
+const framed = window.top !== window; // claude.ai ішінде YouTube ойнатқышы ашылмайды, сілтеме беріледі
+const watch = f => framed && yt(vid(f.id).src) ? `href="${vid(f.id).src}" target="_blank" rel="noopener"` : `href="#play-${f.id}"`;
 const has = f => f.steps || videos[f.id];
 const row = f => `<a class="row" href="#${f.id}"><span class="g">${glyph(f)}</span><span class="tx"><b>${f.name}</b> <i class="ko" lang="ko">${f.ko}</i><small>${t(f.sub)}</small></span><span class="end">${st.learned.includes(f.id) ? `<em class="ok" title="${t('learned')}">${ic('check')}</em>` : has(f) ? `<em class="can">${ic('play')}</em>` : ''}<span class="lv">${belt(f)}<small>${lvl(f)}</small></span></span></a>`;
 const langs = id => `<div class="seg" role="group" aria-label="${t('lang')}" id="${id}">${LANGS.map((l, i) => `<button data-lang="${i}" aria-pressed="${i === st.lang}">${id === 'langTop' ? ['Қаз', 'Рус', 'Eng'][i] : l[1]}</button>`).join('')}</div>`;
 
 function home() {
-  main.innerHTML = `<header class="hero"><img src="img/tiger.webp" width="803" height="594" alt="Hwarang Taekwondo Club"><h1>HWARANG<span class="bb"><svg viewBox="0 0 400 74" preserveAspectRatio="none" aria-hidden="true"><path class="tail" d="M2 6L62 24 58 40 0 22zM12 70L62 48 54 34 4 56zM398 6L338 24 342 40 400 22zM388 70L338 48 346 34 396 56z"/><rect x="50" y="17" width="300" height="40" rx="2"/><path class="kn" d="M50 17l18 20-18 20M350 17l-18 20 18 20"/></svg><span>TAEKWONDO POOMSAE</span></span></h1>${langs('langTop')}<a class="btn" href="#play-taegeuk-1">${ic('play')}${t('start')}</a><p class="prog"><span>${t('learnedOf', st.learned.length)}</span><span class="bar"><i style="width:${st.learned.length / 17 * 100}%"></i></span></p></header>
+  main.innerHTML = `<header class="hero"><img src="img/logo.webp" width="1000" height="666" alt="Hwarang Taekwondo Club"><h1><small>HWARANG TAEKWONDO</small>POOMSAE</h1>${langs('langTop')}<a class="btn" href="#taegeuk-1">${ic('play')}${t('start')}</a><p class="prog"><span>${t('learnedOf', st.learned.length)}</span><span class="bar"><i style="width:${st.learned.length / 17 * 100}%"></i></span></p></header>
   <div class="cols">${[['color', 'Taegeuk', '태극'], ['black', 'Yudanja', '유단자']].map(([g, n, k]) => `<section><h2>${n} <i class="ko" lang="ko">${k}</i><small>${t(g)}</small></h2>${FORMS.filter(f => f.group === g).map(row).join('')}</section>`).join('')}</div>`;
 }
 const turnTx = s => s.turn ? t(s.turn > 0 ? 'turnL' : 'turnR', Math.abs(s.turn)) : s.foot ? t('fwd') : t('stay');
@@ -60,17 +62,18 @@ function info(it, i) { // қадам туралы мәтін; i = 0 дайынд
   return { m, tr: t(m[2]), side, turn: turnTx(s), more: only || !s.front ? fr : `${S[0]}, ${fr}`, n: s.move === 'baro' ? '' : String(i), kihap: s.kihap };
 }
 function form(f) {
-  const v = videos[f.id];
+  const v = vid(f.id);
   main.innerHTML = `<article class="form"><a class="up" href="#poomsae">${ic('back')}${t('forms')}</a><header><h1>${f.group === 'color' ? 'Taegeuk ' : ''}${f.name} <i class="ko" lang="ko">${f.ko}</i></h1><p>${t(f.sub)}</p></header>
-  ${f.steps ? `<a class="poster" href="#play-${f.id}" aria-label="${t('play')}"><canvas id="poster"></canvas><span class="btn">${ic('play')}${t(v ? 'watch' : 'play')}</span></a>` : `<div class="poster empty">${pathG(f)}${v ? `<a class="btn" href="#play-${f.id}">${ic('play')}${t('watch')}</a>` : `<p><b>${t('soon')}</b>${t('soonText')}</p>`}</div>`}
+  ${v ? `<a class="poster vid" ${watch(f)}>${pathG(f)}<img class="im" src="${v.poster || `https://i.ytimg.com/vi/${yt(v.src)}/hqdefault.jpg`}" alt="" onerror="this.remove()"><span class="btn">${ic('play')}${t(framed && yt(v.src) ? 'onyt' : 'watch')}</span></a>` : f.steps ? `<a class="poster" href="#play-${f.id}" aria-label="${t('play')}"><canvas id="poster"></canvas><span class="btn">${ic('play')}${t('play')}</span></a>` : `<div class="poster empty">${pathG(f)}<p><b>${t('soon')}</b>${t('soonText')}</p></div>`}
   <p class="lead">${t(f.text)}</p>
   <dl><div><dt>${t('level')}</dt><dd>${lvl(f)}${belt(f)}</dd></div>${f.count ? `<div><dt>${t('moves')}</dt><dd>${f.count}</dd></div>` : ''}<div><dt>${t('path')}</dt><dd>${pathG(f)}</dd></div></dl>
   <button class="btn alt" id="learn" aria-pressed="${st.learned.includes(f.id)}">${ic('check')}<span>${t(st.learned.includes(f.id) ? 'learned' : 'learn')}</span></button>
+  ${v && f.steps ? `<a class="btn alt" href="#play3d-${f.id}">${ic('view')}${t('three')}</a>` : ''}
   ${f.steps ? `<h2>${t('steps')}</h2><ol class="steps">${[0, ...f.steps].map((_, i) => { const o = info(f, i); return `<li><button data-step="${i}"><canvas></canvas><span><b>${o.n && `<u>${o.n}</u>`}${o.m[0]}</b><i class="ko" lang="ko">${o.m[1]}</i><strong>${[o.side, o.tr].filter(Boolean).join(' · ')}</strong><small>${[o.turn, o.more].filter(Boolean).join(' · ')}</small>${o.kihap ? '<mark>Kihap! 기합</mark>' : ''}</span></button></li>`; }).join('')}</ol>` : ''}</article>`;
   $('#learn').onclick = () => { st.learned = st.learned.includes(f.id) ? st.learned.filter(x => x !== f.id) : [...st.learned, f.id]; store.set('learned', st.learned); const on = st.learned.includes(f.id), b = $('#learn'); b.setAttribute('aria-pressed', on); $('span', b).textContent = t(on ? 'learned' : 'learn'); };
   if (f.steps) {
-    $$('[data-step]').forEach(b => b.onclick = () => { startAt = +b.dataset.step; location.hash = 'play-' + f.id; });
-    shots([{ canvas: $('#poster'), it: f, time: comp(f).marks[14].kick, zoom: 1 }, ...$$('.steps canvas').map((canvas, i) => ({ canvas, it: f, time: shotTime(f, i) }))]);
+    $$('[data-step]').forEach(b => b.onclick = () => { startAt = +b.dataset.step; location.hash = (v ? 'play3d-' : 'play-') + f.id; });
+    shots([...($('#poster') ? [{ canvas: $('#poster'), it: f, time: comp(f).marks[14].kick, zoom: 1 }] : []), ...$$('.steps canvas').map((canvas, i) => ({ canvas, it: f, time: shotTime(f, i) }))]);
   }
 }
 function techs() {
@@ -101,17 +104,17 @@ const yt = u => u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/)?.[1];
 function openPlayer(it, mode) {
   closePlayer(); const v = vid(it.id); mode ||= v ? 'video' : '3d'; shotJob++;
   const tube = mode === 'video' && yt(v.src);
-  player.hidden = false; document.body.classList.add('playing');
+  player.hidden = false; player.className = mode === 'video' ? 'v' : ''; document.body.classList.add('playing');
   player.innerHTML = `<div class="view" id="view"></div><div class="ph"><a class="rb" href="#${it.group ? it.id : 'techniques'}" aria-label="${t('back')}">${ic('back')}</a><h1>${it.group === 'color' ? 'Taegeuk ' : ''}${it.name}<small>${t(it.sub)}</small></h1><span class="ms">${v && it.steps ? `<button class="chip" id="mode">${mode === 'video' ? '3D' : t('video')}</button>` : ''}${it.group && mode === '3d' ? '<svg id="map" viewBox="-60 -42 120 84" aria-hidden="true"><ellipse rx="58" ry="40"/><g></g><circle r="6"/></svg>' : ''}</span></div>
   ${tube ? '' : `<div class="pf"><div class="cap" aria-live="polite"></div><div class="tl"><div class="ticks"></div><input type="range" id="seek" min="0" max="1000" value="0" aria-label="${t('steps')}"></div>
   <div class="ctl"><button id="prev" aria-label="${t('prev')}">${ic('prev')}</button><button id="pp" aria-label="${t('pp')}">${ic('play')}</button><button id="next" aria-label="${t('next')}">${ic('next')}</button></div>
   <div class="opt"><button id="loop">${ic('loop')}<span>${t('loop')}</span></button><button id="stepm">${ic('step')}<span>${t('step')}</span></button><button id="voice">${ic('voice')}<span></span></button><button id="speed"><b></b><span>${t('speed')}</span></button>${mode === '3d' ? `<button id="cam">${ic('view')}<span></span></button>` : ''}</div></div>`}`;
   const view = $('#view'); P = { it, mode, time: 0, on: false, idx: -1 };
-  const mb = $('#mode'); if (mb) mb.onclick = () => openPlayer(it, mode === 'video' ? '3d' : 'video');
-  if (tube) { view.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${tube}?playsinline=1&rel=0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="${it.name}"></iframe>`; return; }
+  const mb = $('#mode'); if (mb) mb.onclick = () => { if (mode === '3d' && framed && yt(v.src)) location.hash = it.id; else location.hash = (mode === 'video' ? 'play3d-' : 'play-') + it.id; };
+  if (tube) { view.classList.add('tube'); view.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${tube}?playsinline=1&rel=0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="${it.name}"></iframe><p class="ext"><a class="btn alt" style="flex:1" href="${v.src}" target="_blank" rel="noopener">${t('onyt')}</a></p>`; if (framed) $('iframe', view).remove(); return; }
   if (mode === 'video') {
-    const e = P.v = document.createElement('video'); e.src = v.src; e.playsInline = true; e.preload = 'metadata'; view.append(e);
-    e.onloadedmetadata = () => { P.dur = e.duration; const T = v.times; P.marks = T && it.steps ? T.map((x, i) => ({ t0: i ? x : 0, hit: x, t1: T[i + 1] ?? e.duration })) : null; ticks(); if (startAt && P.marks) seek(P.marks[startAt]?.t0 || 0); startAt = null; };
+    const e = P.v = document.createElement('video'); e.src = v.src; e.playsInline = true; e.preload = 'metadata'; if (v.pos) { e.className = 'cover'; e.style.objectPosition = v.pos; } view.append(e);
+    e.onloadedmetadata = () => { P.dur = e.duration; const T = v.times; P.marks = T && it.steps ? T.map((x, i) => ({ t0: i ? x : 0, hit: x, t1: T[i + 1] ?? e.duration })) : null; ticks(); if (!P.marks) { $('.cap').innerHTML = `<div><b>${it.name}</b><i class="ko" lang="ko">${it.ko}</i><small>${t(it.text)}</small></div>`; $('#prev').innerHTML = '<b>−5</b>'; $('#next').innerHTML = '<b>+5</b>'; } if (v.start) seek(v.start); if (startAt && P.marks) seek(P.marks[startAt]?.t0 || 0); startAt = null; };
     e.onerror = () => toast(t('vidErr'));
   } else {
     if (!getStage()) { view.innerHTML = `<p class="err">${t('no3d')}</p>`; return; }
@@ -131,7 +134,7 @@ function closePlayer() { if (!P) return; cancelAnimationFrame(P.raf); P.ro?.disc
 function fit() { const v = $('#view'); if (v && P?.mode === '3d' && v.clientWidth) stage.size(v.clientWidth, v.clientHeight); }
 function ticks() { if (P.marks && P.dur) $('.ticks').innerHTML = P.marks.map(m => `<i style="left:${m.hit / P.dur * 100}%"></i>`).join(''); }
 function opts() {
-  $('#loop').setAttribute('aria-pressed', st.loop); $('#stepm').setAttribute('aria-pressed', st.step); $('#stepm').hidden = P.mode === 'video' && !vid(P.it.id).times;
+  $('#loop').setAttribute('aria-pressed', st.loop); $('#stepm').setAttribute('aria-pressed', st.step); $('#stepm').hidden = $('#voice').hidden = P.mode === 'video' && !vid(P.it.id).times;
   if (st.voice === 'app' && window.speechSynthesis?.getVoices().length && !voiceFor(LANGS[st.lang][0])) st.voice = 'off';
   $('#voice').setAttribute('aria-pressed', st.voice !== 'off'); $('#voice span').textContent = st.voice === 'off' ? t('voice') : st.voice === 'ko' ? '한국어' : LANGS[st.lang][1];
   $('#speed b').textContent = st.speed + '×'; if (P.v) P.v.playbackRate = st.speed; const c = $('#cam span'); if (c) c.textContent = t(VIEWS[st.view][0]);
@@ -176,7 +179,7 @@ function drag(v) { let l; v.onpointerdown = e => { l = [e.clientX, e.clientY]; v
 let page = '', scrolls = {};
 function route() {
   const h = location.hash.slice(1) || 'poomsae', it = id => FORMS.find(f => f.id === id) || TECHS.find(x => x.id === id);
-  if (h.startsWith('play-')) { const x = it(h.slice(5)); if (x && has(x)) { if (!page) show(x.group ? x.id : 'techniques'); return openPlayer(x); } }
+  const m = h.match(/^play(3d)?-(.+)/); if (m) { const x = it(m[2]); if (x && (m[1] ? x.steps : has(x))) { if (!page) show(x.group ? x.id : 'techniques'); return openPlayer(x, m[1]); } }
   closePlayer(); show(h);
 }
 function show(h) {

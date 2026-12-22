@@ -101,25 +101,25 @@ export class Stage {
     const r = this.r = new THREE.WebGLRenderer({ antialias: true });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
     this.canvas = r.domElement;
-    const s = this.s = new THREE.Scene(); s.background = new THREE.Color('#1b150e'); s.fog = new THREE.Fog('#1b150e', 5.5, 12);
+    const s = this.s = new THREE.Scene(); s.background = new THREE.Color('#cfcac0'); s.fog = new THREE.Fog('#cfcac0', 5.5, 12);
     this.cam = new THREE.PerspectiveCamera(36, 1, .1, 40);
-    s.add(new THREE.HemisphereLight('#fff1d6', '#3a2a12', 1.35));
+    s.add(new THREE.HemisphereLight('#fff1d6', '#5c6da8', 1.5));
     const key = this.key = new THREE.DirectionalLight('#fff4e0', 2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.normalBias = .02;
     Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 1.9, bottom: -1.9, near: .5, far: 9 }); s.add(key, key.target);
-    this.rim = new THREE.DirectionalLight('#ffb84a', 1.5); s.add(this.rim, this.rim.target);
+    this.rim = new THREE.DirectionalLight('#ffffff', 1.1); s.add(this.rim, this.rim.target);
     this.floor(); this.body();
     this.az = 28; this.el = 9; this.zoom = 1; this.belt('#f2c21a');
   }
   floor() {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-    g.fillStyle = '#3a1512'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#411814'; g.fillRect(0, 0, 256, 256); g.fillRect(256, 256, 256, 256);
-    g.strokeStyle = '#260c0a'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256); g.strokeRect(0, 0, 512, 512);
+    g.fillStyle = '#3552b8'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#3a58c2'; g.fillRect(0, 0, 256, 256); g.fillRect(256, 256, 256, 256);
+    g.strokeStyle = '#2c469f'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256); g.strokeRect(0, 0, 512, 512);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 10); t.anisotropy = 8;
     const f = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ map: t, roughness: .92 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; this.s.add(f);
     this.lines = new THREE.Group(); this.s.add(this.lines);
   }
   setLines(L) { // L: [[x1,z1,x2,z2],...]
-    this.lines.clear(); const m = new THREE.MeshBasicMaterial({ color: '#b98a2e', transparent: true, opacity: .75, polygonOffset: true, polygonOffsetFactor: -2 });
+    this.lines.clear(); const m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .7, polygonOffset: true, polygonOffsetFactor: -2 });
     for (const [a, b, c, d] of L || []) { const w = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(c - a) + .05, Math.abs(d - b) + .05), m); w.rotation.x = -Math.PI / 2; w.position.set((a + c) / 2, .004, (b + d) / 2); this.lines.add(w); }
   }
   body() {

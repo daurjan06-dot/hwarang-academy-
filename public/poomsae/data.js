@@ -28,6 +28,7 @@ export const UI = {
   reset: ['Прогресті тазарту', 'Сбросить прогресс', 'Clear progress'], resetSure: ['Растау: бәрін тазарту', 'Подтвердить сброс', 'Tap again to clear all'],
   noVoice: ['Бұл телефонда қазақша дауыс жоқ', 'На этом устройстве нет русского голоса', 'No English voice on this device'],
   no3d: ['Бұл құрылғы 3D көрсете алмайды', 'Это устройство не поддерживает 3D', 'This device cannot show 3D'],
+  three: ['3D қадамдап үйрену', 'Учить по шагам в 3D', 'Learn step by step in 3D'], onyt: ['YouTube-та көру', 'Смотреть на YouTube', 'Watch on YouTube'],
   video: ['Видео', 'Видео', 'Video'], vidErr: ['Видео ашылмады', 'Видео не открылось', 'The video did not load'],
   leftLeg: ['Сол аяқ', 'Левая нога', 'Left leg'], rightLeg: ['Оң аяқ', 'Правая нога', 'Right leg'],
   leftHand: ['Сол қол', 'Левая рука', 'Left hand'], rightHand: ['Оң қол', 'Правая рука', 'Right hand'],
