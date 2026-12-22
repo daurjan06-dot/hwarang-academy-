@@ -38,3 +38,6 @@ npm run build:demo     # бір HTML файлдағы демо нұсқа → di
 ```
 
 Демо логиндер: `omar` / `1234` (главный тренер), `askar` / `1234` (тренер).
+
+## HWARANG TAEKWONDO POOMSAE
+Пумсе үйренетін бөлек қосымша: `public/poomsae/` (парольсіз, жинау қажет емес). Сайт жарияланғанда `/poomsae/` мекенжайында ашылады. Видео қосу: `public/poomsae/videos/README.md`.
