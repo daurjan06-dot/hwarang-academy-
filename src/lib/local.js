@@ -154,6 +154,15 @@ export function createLocalApi() {
       try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { throw new Error('Демода орын жетпеді — кішірек файл таңдаңыз') }
     },
     async removeReceipt(regId) { const s = load(); delete (s.receipts || {})[regId]; save(s) },
+    async allReceipts() { return Object.values(load().receipts || {}) },
+    async adminSetPassword(uid, password) {
+      const s = load(); const p = s.profiles.find((x) => x.id === uid)
+      if (!p) throw new Error('Тренер табылмады'); p.password = password; save(s)
+    },
+    async changePassword(password) {
+      const s = load(); const p = s.profiles.find((x) => x.id === storage.get(SESSION))
+      if (p) { p.password = password; save(s) }
+    },
     resetDemo() { storage.del(KEY); storage.del(SESSION) },
   }
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { computeRating } from '../lib/brackets.js'
 import { Tabs, Empty, Avatar } from '../ui.jsx'
+import { exportRatingExcel } from '../lib/exports.js'
 
 export default function Rating({ ctx }) {
   const { data, athleteById, profileById, me } = ctx
@@ -19,7 +20,10 @@ export default function Rating({ ctx }) {
 
   return (
     <div>
-      <div className="page-head"><h2>Рейтинг</h2></div>
+      <div className="page-head">
+        <h2>Рейтинг</h2>
+        <button className="btn ghost sm" onClick={() => ctx.run(() => exportRatingExcel(ctx, rating, compId ? data.competitions.find((c) => c.id === compId)?.name : year || 'жалпы'))}>📊 Excel</button>
+      </div>
       <div className="points-legend">🥇 1-орын = 3 балл · 🥈 2-орын = 2 балл · 🥉 3-орын = 1 балл</div>
       <Tabs value={who} onChange={setWho} items={[{ value: 'athletes', label: 'Спортшылар' }, { value: 'coaches', label: 'Тренерлер' }]} />
       <div className="row mb">

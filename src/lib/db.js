@@ -61,6 +61,15 @@ function createSupabaseApi() {
     async getReceipt(regId) { return ok(await sb.from('receipts').select('*').eq('registration_id', regId).maybeSingle()) },
     async saveReceipt(regId, data, mime) { ok(await sb.from('receipts').upsert({ registration_id: regId, data, mime, uploaded_at: new Date().toISOString() })) },
     async removeReceipt(regId) { ok(await sb.from('receipts').delete().eq('registration_id', regId)) },
+    async allReceipts() { return ok(await sb.from('receipts').select('*')) },
+    async adminSetPassword(uid, password) {
+      const { error } = await sb.rpc('admin_set_password', { uid, new_password: password })
+      if (error) throw new Error(error.message.includes('function') ? 'Алдымен 3-жаңарту SQL кодын іске қосыңыз' : error.message)
+    },
+    async changePassword(password) {
+      const { error } = await sb.auth.updateUser({ password })
+      if (error) throw new Error(error.message)
+    },
   }
 }
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { api, DEMO } from '../lib/db.js'
 import { DEFAULT_CATEGORIES, weightClasses, wcLabel } from '../lib/categories.js'
-import { Tabs, ask } from '../ui.jsx'
+import { Tabs, ask, Modal } from '../ui.jsx'
+import { exportBackupJson, exportBackupExcel } from '../lib/exports.js'
 
 export default function Profile({ ctx, onLogout }) {
   const { me, isAdmin, data } = ctx
@@ -15,11 +16,13 @@ export default function Profile({ ctx, onLogout }) {
           { value: 'me', label: 'Менің деректерім' },
           { value: 'coaches', label: `Тренерлер${pending ? ` (${pending})` : ''}` },
           { value: 'cats', label: 'Санаттар' },
+          { value: 'backup', label: 'Бэкап' },
         ]} />
       )}
       {tab === 'me' && <Me ctx={ctx} onLogout={onLogout} />}
       {tab === 'coaches' && isAdmin && <Coaches ctx={ctx} />}
       {tab === 'cats' && isAdmin && <Categories ctx={ctx} />}
+      {tab === 'backup' && isAdmin && <Backup ctx={ctx} />}
     </div>
   )
 }
@@ -34,6 +37,7 @@ function Me({ ctx, onLogout }) {
       <label>Аты-жөні<input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></label>
       <label>Телефон<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
       <button className="btn gold" onClick={() => run(() => api.update('profiles', me.id, f), 'Сақталды')}>Сақтау</button>
+      <PasswordButton ctx={ctx} self />
       <button className="btn ghost" onClick={onLogout}>Шығу</button>
       {DEMO && (
         <button className="btn link" onClick={async () => { if (await ask('Демо деректерді басынан бастау керек пе?')) { api.resetDemo(); location.reload() } }}>
@@ -65,6 +69,7 @@ function Coaches({ ctx }) {
                 <button className="btn ghost sm" onClick={() => run(() => api.update('profiles', p.id, { role: p.role === 'admin' ? 'coach' : 'admin' }))}>
                   {p.role === 'admin' ? 'Админді алу' : 'Админ ету'}
                 </button>
+                {p.approved && <PasswordButton ctx={ctx} target={p} />}
                 {!p.approved && kids === 0 && <button className="btn danger sm" onClick={async () => (await ask('Өшіру керек пе?')) && run(() => api.remove('profiles', p.id))}>✕</button>}
               </div>
             )}
@@ -103,6 +108,65 @@ function Categories({ ctx }) {
         <button className="btn ghost" onClick={add}>+ Санат қосу</button>
         <button className="btn ghost" onClick={() => setList(DEFAULT_CATEGORIES.map((c) => ({ ...c })))}>Бастапқы тізім</button>
         <button className="btn gold" onClick={() => run(() => api.saveSetting('categories', list), 'Санаттар сақталды')}>Сақтау</button>
+      </div>
+    </div>
+  )
+}
+
+/** Құпиясөзді өзгерту: өзіне немесе (главный тренер) басқа тренерге */
+function PasswordButton({ ctx, target, self }) {
+  const [open, setOpen] = useState(false)
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [err, setErr] = useState('')
+  const save = async () => {
+    setErr('')
+    if (pw.length < 6) return setErr('Кемінде 6 таңба')
+    if (pw !== pw2) return setErr('Екі құпиясөз бірдей емес')
+    try {
+      if (self) await api.changePassword(pw); else await api.adminSetPassword(target.id, pw)
+      ctx.setToast(self ? 'Құпиясөз өзгерді' : `${target.full_name}: жаңа құпиясөз сақталды`)
+      setOpen(false); setPw(''); setPw2('')
+    } catch (e) { setErr(e.message) }
+  }
+  return (
+    <>
+      <button className={self ? 'btn ghost' : 'btn ghost sm'} onClick={() => setOpen(true)}>🔑 {self ? 'Құпиясөзді өзгерту' : 'Құпиясөз'}</button>
+      {open && (
+        <Modal title={self ? 'Жаңа құпиясөз' : `Жаңа құпиясөз · ${target.full_name}`} onClose={() => setOpen(false)}>
+          <div className="form">
+            {!self && <p className="muted small">Тренер құпиясөзін ұмытса — жаңасын осында жазыңыз да, оған айтыңыз. Логині: <b>{target.login}</b></p>}
+            <label>Жаңа құпиясөз<input type="text" autoCapitalize="none" autoCorrect="off" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+            <label>Қайталаңыз<input type="text" autoCapitalize="none" autoCorrect="off" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+            {err && <div className="error">{err}</div>}
+            <button className="btn gold" onClick={save}>Сақтау</button>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
+
+const LAST_BACKUP = 'hwarang_last_backup'
+function Backup({ ctx }) {
+  const { data, run } = ctx
+  let last = null
+  try { last = localStorage.getItem(LAST_BACKUP) } catch {}
+  const mark = () => { try { localStorage.setItem(LAST_BACKUP, new Date().toLocaleString('ru-RU')) } catch {} }
+  return (
+    <div>
+      <div className="card form">
+        <b>Деректердің сақтық көшірмесі</b>
+        <p className="muted small">Әр жарыстан кейін бір рет жүктеп алып, телефонға немесе Google Drive-қа сақтап қойыңыз. Бір нәрсе бүлінсе де, деректер жоғалмайды.</p>
+        <div className="stats">
+          <div><b>{data.profiles.length}</b><span>тренер</span></div>
+          <div><b>{data.athletes.length}</b><span>бала</span></div>
+          <div><b>{data.competitions.length}</b><span>жарыс</span></div>
+        </div>
+        <button className="btn gold" onClick={() => run(async () => { await exportBackupExcel(ctx); mark() }, 'Excel жүктелді')}>📊 Excel (оқуға ыңғайлы)</button>
+        <button className="btn ghost" onClick={() => run(async () => { await exportBackupJson(data, api); mark() }, 'Бэкап жүктелді')}>💾 Толық бэкап (JSON, чектерімен)</button>
+        <p className="muted small">Соңғы бэкап (осы телефонда): <b>{last || 'әлі жасалмаған'}</b></p>
+        <p className="muted small">Excel — тренерлер, балалар, жарыстар, әр жарыстың нәтижесі және жалпы рейтинг. JSON — бәрі толық (чектермен қоса), қажет болса қалпына келтіру үшін.</p>
       </div>
     </div>
   )

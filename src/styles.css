@@ -270,3 +270,10 @@ body.printing { overflow: hidden; }
   .print-toolbar, .print-only-screen { display: none !important; }
   .print-page { box-shadow: none; padding: 0; max-width: none; }
 }
+
+/* ===== v3: взнос есебі ===== */
+.fee-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; cursor: pointer; }
+.fee-nums { display: flex; gap: 6px; flex-shrink: 0; }
+.fee-unpaid { padding: 8px 14px 12px; background: #fff8f6; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.7; }
+.stats b.money { font-size: 17px; }
+.tabs .tab { font-size: 14px; padding: 10px 4px; }
